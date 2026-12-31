@@ -266,7 +266,7 @@ class matrix
      * 
      * @return void
      */
-    public function addRow(array|object $row, bool $onTop = false, bool|float|string|int $index = null): void
+    public function addRow(array|object $row, bool $onTop = false, bool|float|string|int|null $index = null): void
     {
         if (is_object($row)) {
             $row = (array) $row;
@@ -708,12 +708,14 @@ class matrix
      * 
      * @param bool|float|string|int $row
      * @param bool|float|string|int $from
+     * @param bool|float|string|int $to
+     * @param mixed $value a value, or a formula (a Closure)
      * 
      * @throws InvalidArgumentException
      * 
      * @return void
      */
-    public function fillHorizontal(bool|float|string|int $row, bool|float|string|int $from, bool|float|string|int $to, bool|float|string|int $value): void
+    public function fillHorizontal(bool|float|string|int $row, bool|float|string|int $from, bool|float|string|int $to, mixed $value): void
     {
         if (!$this->existsCell($row , $from) || !$this->existsCell($row , $to)) {
             throw new InvalidArgumentException('Invalid range');
@@ -936,14 +938,14 @@ class matrix
      * Get a horizontal range
      * 
      * @param bool|float|string|int $row
-     * @param bool|float|string|int $from
-     * @param bool|float|string|int $to
+     * @param bool|float|string|int|null $from
+     * @param bool|float|string|int|null $to
      * 
      * @throws InvalidArgumentException
      * 
      * @return array<mixed>
      */
-    public function horizontal(bool|float|string|int $row, bool|float|string|int $from = null, bool|float|string|int $to = null): array
+    public function horizontal(bool|float|string|int $row, bool|float|string|int|null $from = null, bool|float|string|int|null $to = null): array
     {
 
         if (!$this->existsRow($row)) {
@@ -972,12 +974,12 @@ class matrix
      * Get a vertical range
      * 
      * @param bool|float|string|int $column
-     * @param bool|float|string|int $from
-     * @param bool|float|string|int $to
+     * @param bool|float|string|int|null $from
+     * @param bool|float|string|int|null $to
      * 
      * @return array<mixed>
      */
-    public function vertical(bool|float|string|int $column, bool|float|string|int $from = null, bool|float|string|int $to = null): array
+    public function vertical(bool|float|string|int $column, bool|float|string|int|null $from = null, bool|float|string|int|null $to = null): array
     {
         $result = [];
 
@@ -1043,12 +1045,12 @@ class matrix
      * Group by a column
      * 
      * @param array<string> $columns
-     * @param Closure $aggregate
+     * @param Closure|null $aggregate
      * @param bool $firstRowAsHeaders
      * 
      * @return array<array<array<mixed>>>
      */
-    public function groupBy(array $columns, Closure $aggregate = null, bool $firstRowAsHeaders = false): array
+    public function groupBy(array $columns, ?Closure $aggregate = null, bool $firstRowAsHeaders = false): array
     {
         $data = $this->matrix;
 
@@ -1327,8 +1329,9 @@ class matrix
             throw new InvalidArgumentException('Row does not have the same number of elements as the first row');
         }
 
-        array_splice($this->matrix, $row, 0, [$data]);
-        array_splice($this->matrix_original, $row, 0, [$data]);
+        $offset = self::position($row);
+        array_splice($this->matrix, $offset, 0, [$data]);
+        array_splice($this->matrix_original, $offset, 0, [$data]);
 
         self::evaluateAll();
     }
@@ -1349,8 +1352,9 @@ class matrix
             throw new InvalidArgumentException('Row does not have the same number of elements as the first row');
         }
 
-        array_splice($this->matrix, $row + 1, 0, [$data]);
-        array_splice($this->matrix_original, $row + 1, 0, [$data]);
+        $offset = self::position($row) + 1;
+        array_splice($this->matrix, $offset, 0, [$data]);
+        array_splice($this->matrix_original, $offset, 0, [$data]);
 
         self::evaluateAll();
     }
@@ -1477,6 +1481,36 @@ class matrix
     }
 
     /**
+     * A row or column index as PHP uses it as an array key: a bool or a float becomes an int.
+     * 
+     * @param bool|float|string|int $index
+     * 
+     * @return int|string
+     */
+    private static function key(bool|float|string|int $index): int|string
+    {
+        return is_bool($index) || is_float($index) ? (int) $index : $index;
+    }
+
+    /**
+     * A row index as a position for array_splice: an int, or a bool, float or numeric string turned into one.
+     * 
+     * @param bool|float|string|int $row
+     * 
+     * @throws InvalidArgumentException
+     * 
+     * @return int
+     */
+    private static function position(bool|float|string|int $row): int
+    {
+        if (is_string($row) && !is_numeric($row)) {
+            throw new InvalidArgumentException('Row position must be numeric');
+        }
+
+        return (int) $row;
+    }
+
+    /**
      * Check if a row exists
      * 
      * @param bool|float|string|int $row
@@ -1485,7 +1519,7 @@ class matrix
      */
     public function existsRow(bool|float|string|int $row): bool
     {
-        return array_key_exists($row, $this->matrix_original);
+        return array_key_exists(self::key($row), $this->matrix_original);
     }
 
     /**
@@ -1503,7 +1537,7 @@ class matrix
             return false;
         }
 
-        return array_key_exists($column, $this->matrix_original[$firstRowIndex]);
+        return array_key_exists(self::key($column), $this->matrix_original[$firstRowIndex]);
     }
 
     /**
@@ -1520,19 +1554,23 @@ class matrix
         // and dont use existsColumn and existsRow because they are not as fast as this
         // and maybe the cell exists and the row or column does not
 
+        if (!is_scalar($row) || !is_scalar($column)) {
+            return false; // an array key is a scalar: no cell is at another value
+        }
+
         if ($this->existsRow($row))
         {
-            return array_key_exists($column, $this->matrix_original[$row]);
+            return array_key_exists(self::key($column), $this->matrix_original[self::key($row)]);
         }
 
         return false;
     }
 
     /**
-     * Get the first column index
+     * Rename a column
      * 
-     * @param mixed $row
      * @param mixed $column
+     * @param mixed $name
      * 
      * @return void
      */

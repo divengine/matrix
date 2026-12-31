@@ -1,0 +1,83 @@
+name: Release
+
+# A merge into main whose composer.json version has no release yet publishes it: the tag
+# v<version>, the note releases/v<version>.md (required) and the source archive.
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Read composer version
+        id: meta
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          data = json.loads(Path("composer.json").read_text(encoding="utf-8"))
+          version = (data.get("version") or "").strip()
+          if not version:
+              raise SystemExit("composer.json is missing a version field.")
+
+          out = Path(os.environ["GITHUB_OUTPUT"])
+          out.write_text(f"version={version}\ntag=v{version}\n", encoding="utf-8")
+          PY
+
+      - name: Check the library reports the same version
+        run: |
+          grep -q "public static string \$version = '${{ steps.meta.outputs.version }}';" src/matrix.php \
+            || { echo "matrix::\$version is not ${{ steps.meta.outputs.version }}"; exit 1; }
+
+      - name: Check existing release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "should_release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Require release notes
+        if: steps.release.outputs.should_release == 'true'
+        id: notes
+        run: |
+          notes="releases/${{ steps.meta.outputs.tag }}.md"
+          if [ ! -f "$notes" ]; then
+            echo "Missing release notes: $notes"
+            exit 1
+          fi
+          echo "path=$notes" >> "$GITHUB_OUTPUT"
+
+      - name: Build source archive
+        if: steps.release.outputs.should_release == 'true'
+        run: |
+          mkdir -p build
+          git archive --format=zip --prefix=matrix-${{ steps.meta.outputs.version }}/ -o build/matrix-${{ steps.meta.outputs.version }}.zip HEAD
+
+      - name: Create GitHub release
+        if: steps.release.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Divengine PHP Matrix ${{ steps.meta.outputs.version }}
+          body_path: ${{ steps.notes.outputs.path }}
+          files: build/matrix-${{ steps.meta.outputs.version }}.zip
+          fail_on_unmatched_files: true
+          make_latest: true
