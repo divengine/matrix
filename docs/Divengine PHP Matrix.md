@@ -1,8 +1,8 @@
 [![Readme Card](https://github-readme-stats.vercel.app/api/pin/?username=divengine&repo=matrix&show_owner=true&rand=23)](https://github.com/anuraghazra/github-readme-stats)
 
-# Div PHP Matrix
+# Divengine PHP Matrix
 
-Div PHP Matrix is a PHP library for working with 2D data as matrices. It focuses
+Divengine PHP Matrix is a PHP library for working with 2D data as matrices. It focuses
 on dynamic cells that can hold values or formulas, enabling spreadsheet-style
 logic for backend applications.
 

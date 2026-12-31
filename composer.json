@@ -1,7 +1,7 @@
 {
     "name": "divengine/matrix",
     "license": "GPL-3.0-or-later",
-    "description": "Div PHP Matrix",
+    "description": "Divengine PHP Matrix",
     "keywords": [
       "backend logic",
       "matrix manipulation",
