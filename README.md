@@ -39,3 +39,17 @@ https://divengine.org/
 ## Examples
 
 See "examples" folder.
+
+## Development
+
+Pull requests to `main` run the unit tests (PHPUnit) and PHPStan in GitHub Actions; both must pass to merge.
+
+```bash
+composer install
+vendor/bin/phpunit
+vendor/bin/phpstan analyse -c phpstan.neon
+```
+
+## Releases
+
+A release is a pull request that sets the new `version` in `composer.json` (and `matrix::$version`) and adds its release note, `releases/v<version>.md`. When it is merged into `main`, GitHub Actions publishes the GitHub release `v<version>` with that note and the source archive. See [releases](releases/README.md).

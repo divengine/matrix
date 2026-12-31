@@ -64,6 +64,20 @@ class BasicTest extends TestCase
         $this->assertEquals($expected, $table->getMatrix());
     }
 
+    public function testFillHorizontalWithAFormula()
+    {
+        $table = new matrix([
+            ["Q1", "Q2", "Q3"],
+            [10, 20, 30],
+            [0, 0, 0],
+        ]);
+
+        // a formula, as fillVertical and fillRange take: each cell doubles the one above
+        $table->fillHorizontal(2, 0, 2, fn ($r, $c, matrix $m) => $m->get($r - 1, $c) * 2);
+
+        $this->assertEquals([["Q1", "Q2", "Q3"], [10, 20, 30], [20, 40, 60]], $table->getMatrix());
+    }
+
     public function testGroupBy()
     {
         $data = [
