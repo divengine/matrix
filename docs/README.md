@@ -7,7 +7,7 @@ spreadsheet-like matrix logic with dynamic cells and multiple export formats.
 
 - [Getting started](Getting%20started.md)
 - [Matrix features](Matrix%20features.md)
-- [Div PHP Matrix](Div%20PHP%20Matrix.md)
+- [Divengine PHP Matrix](Divengine%20PHP%20Matrix.md)
 - [Features](Features/)
   - [Simple matrix](Features/Simple%20matrix.md)
   - [Dynamic formulas](Features/Dynamic%20formulas.md)

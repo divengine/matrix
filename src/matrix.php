@@ -3,7 +3,7 @@
 namespace divengine;
 
 /**
- * [[]] Div PHP matrix
+ * [[]] Divengine PHP matrix
  *
  * A versatile utility for efficient manipulation of matrix data, providing methods 
  * for adding and removing rows, validating matrix integrity, and formatting data 
